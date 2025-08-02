@@ -1,14 +1,27 @@
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Product from "@/models/Product";
 import Shop from "@/models/Shop";
 
+// Extend the session user type to include 'role' and 'id'
+declare module "next-auth" {
+  interface Session {
+    user: {
+      name?: string | null;
+      email?: string | null;
+      image?: string | null;
+      role?: string;
+      id?: string;
+    };
+  }
+}
+
 // This function fetches the products for the dashboard
 export async function GET(request: NextRequest) {
     const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== 'vendor') {
+    if (!session || !session.user || session.user.role !== 'vendor') {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

@@ -1,19 +1,23 @@
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Shop from "@/models/Shop";
 
 export async function GET(_request: Request) {
     const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== 'vendor') {
+    if (!session || !session.user) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    const user = session.user as typeof session.user & { role?: string; id?: string };
+    if (user.role !== 'vendor') {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     
-    await dbConnect();
-
     try {
-        const shop = await Shop.findOne({ owner: session.user.id });
+        await dbConnect();
+
+        const shop = await Shop.findOne({ owner: user.id });
         if (!shop) {
             return NextResponse.json({ error: 'Shop not found' }, { status: 404 });
         }
